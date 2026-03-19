@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "staging": "anlanguage-staging",
+    "production": "anlanguage-production"
+  },
+  "targets": {
+    "anlanguage-staging": {
+      "hosting": {
+        "staging": ["anlanguage-staging"]
+      }
+    },
+    "anlanguage-production": {
+      "hosting": {
+        "production": ["anlanguage-production"]
+      }
+    }
+  },
+  "etags": {}
+}

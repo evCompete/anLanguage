@@ -1,0 +1,28 @@
+---
+description: React and TSX conventions for anLanguage
+globs: "**/*.tsx"
+alwaysApply: false
+---
+
+# React Patterns
+
+## Components
+- Use functional components only
+- Pages go in `src/pages/`, reusable UI in `src/components/`
+
+## Shared Logic
+- Extract reusable logic into custom hooks (e.g. `useEntries`, `useAuth`, `useLanguages`)
+- Put hooks in `src/hooks/` with `use` prefix
+
+## Auth
+- Use `AuthContext` / `useAuthContext` for auth state and sign-in/sign-out
+- Do not call Firebase Auth directly from components; use the context
+- Wrap protected routes with `ProtectedRoute`
+
+## Data Access
+- Do not call Firestore or Storage directly in components
+- Use services via hooks (e.g. `useEntries` calls `getEntries` from `firestore.ts`)
+
+## Forms and State
+- Prefer controlled components with `useState`
+- Handle loading and error states explicitly in the UI

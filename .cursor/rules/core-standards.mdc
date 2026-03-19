@@ -1,0 +1,28 @@
+---
+description: Core coding standards for anLanguage
+alwaysApply: true
+---
+
+# Core Standards
+
+## Single Responsibility
+Each module (file, component, service, hook) should have one reason to change and one clear responsibility.
+
+## Avoid Duplication
+Reuse existing code. Check `src/services/`, `src/hooks/`, and `src/utils/` before adding new logic.
+
+## Project Structure
+- `src/services/` – Firebase and API access
+- `src/hooks/` – Shared data/state logic
+- `src/types/` – TypeScript interfaces (export from `types/index.ts`)
+- `src/utils/` – Pure helper functions
+- `src/components/` – Reusable UI
+- `src/pages/` – Route-level screens
+
+## TypeScript
+- Use strict types; avoid `any`
+- Use `type` for type-only imports when `verbatimModuleSyntax` is enabled
+- Centralize interfaces in `src/types/`
+
+## Readability
+Keep modules focused and readable. Prefer small, composable functions over large blocks.

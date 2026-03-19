@@ -1,0 +1,28 @@
+---
+description: Firebase service and config conventions for anLanguage
+globs: ["**/services/*.ts", "**/config/*.ts"]
+alwaysApply: false
+---
+
+# Firebase Services
+
+## Scope
+Services should only talk to Firebase or external APIs. No direct Firestore/Storage calls in components.
+
+## Environment
+- Read config via `import.meta.env.VITE_*`
+- Never commit secrets; use `.env.*.local` (gitignored)
+- See `.env.staging` and `.env.production` for required variables
+
+## Responsibility
+- Entry, language, and tag logic belongs in services
+- `firestore.ts` – entries and tags
+- `languages.ts` – languages collection
+- `storage.ts` – audio/video uploads
+- `auth.ts` – sign-in, sign-out, auth state
+
+## Storage Paths
+Use `{env}/{type}/{entryId}/{filename}` where `env` is from `VITE_FIREBASE_ENV` (staging or production).
+
+## Firestore Rules
+Keep `firestore.rules` and `storage.rules` in sync with client usage. Public read on entries/languages; write requires `request.auth != null`.
