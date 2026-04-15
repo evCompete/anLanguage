@@ -1,19 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
+import { useAllUsers } from '../hooks/useAllUsers';
 import { useMyEntries } from '../hooks/useMyEntries';
 import { changeAccountEmail, changeAccountPassword } from '../services/account';
 import { getAuthErrorMessage } from '../utils/authErrors';
 import { DEFAULT_LANGUAGE_SLUG } from '../types';
-import type { Entry, EntryType } from '../types';
+import type { Entry } from '../types';
+import { ENTRY_TYPE_LABELS } from '../utils/entryLabels';
 import './dashboard.css';
-
-const TYPE_LABELS: Record<EntryType, string> = {
-  text: 'Text',
-  audio: 'Audio',
-  video: 'Video',
-  image: 'Image',
-};
 
 function formatWhen(value: string | Date | undefined): string {
   if (value === undefined) return '—';
@@ -26,8 +21,13 @@ function formatWhen(value: string | Date | undefined): string {
 }
 
 export function DashboardPage() {
-  const { user, role } = useAuthContext();
+  const { user, role, isAdmin } = useAuthContext();
   const { entries, loading, error } = useMyEntries(user?.uid);
+  const {
+    users: allUsers,
+    loading: usersLoading,
+    error: usersError,
+  } = useAllUsers(isAdmin);
 
   const [newEmail, setNewEmail] = useState('');
   const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
@@ -94,7 +94,55 @@ export function DashboardPage() {
       <h1>Dashboard</h1>
       <p className="dashboard-intro">
         Your role: <strong>{role ?? '—'}</strong>. Manage sign-in details and entries you created.
+        {isAdmin && ' As an admin, you can review all registered users below.'}
       </p>
+
+      {isAdmin && (
+        <section className="dashboard-panel" aria-labelledby="dash-users-heading">
+          <h2 id="dash-users-heading">All users</h2>
+          <p className="dashboard-hint">
+            Firestore profiles (email and role from signup / admin tools). User IDs match Firebase Authentication.
+          </p>
+          {usersLoading && <p className="dashboard-muted">Loading users…</p>}
+          {usersError && <p className="dashboard-error">{usersError.message}</p>}
+          {!usersLoading && !usersError && allUsers.length === 0 && (
+            <p className="dashboard-muted">No user documents found.</p>
+          )}
+          {!usersLoading && allUsers.length > 0 && (
+            <div className="dashboard-table-wrap">
+              <table className="dashboard-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">User ID</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allUsers.map((u) => (
+                    <tr
+                      key={u.id}
+                      className={user?.uid === u.id ? 'dashboard-row-self' : undefined}
+                    >
+                      <td>{u.email ?? '—'}</td>
+                      <td>
+                        <span className="dashboard-role-badge" data-role={u.role}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td>
+                        <code className="dashboard-uid">{u.id}</code>
+                      </td>
+                      <td>{formatWhen(u.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="dashboard-panel" aria-labelledby="dash-account-heading">
         <h2 id="dash-account-heading">Account & sign-in</h2>
@@ -212,7 +260,7 @@ export function DashboardPage() {
                           {entry.title}
                         </Link>
                       </td>
-                      <td>{TYPE_LABELS[entry.type]}</td>
+                      <td>{ENTRY_TYPE_LABELS[entry.type]}</td>
                       <td>{lang.replace(/-/g, ' ')}</td>
                       <td>{formatWhen(entry.updatedAt)}</td>
                       <td>

@@ -1,7 +1,27 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useEntryBySlug } from '../hooks/useEntryBySlug';
+
+function WikiFigureImage({ url, alt }: { url: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p className="wiki-image-fallback" role="alert">
+        This image could not be loaded. The file may be missing or the link may be invalid.
+      </p>
+    );
+  }
+  return (
+    <img
+      src={url}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export function WikiPage() {
   const { language, slug } = useParams<{ language: string; slug: string }>();
@@ -84,24 +104,41 @@ export function WikiPage() {
           </div>
         )}
 
-        {entry.type === 'image' && entry.mediaUrls?.length && (
+        {entry.type === 'image' && entry.mediaUrls.length > 0 && (
           <div className="wiki-media wiki-images">
             {entry.mediaUrls.map((url, i) => (
-              <figure key={i}>
-                <img
-                  src={url}
+              <figure key={url}>
+                <WikiFigureImage
+                  url={url}
                   alt={entry.title ? `${entry.title} (${i + 1})` : `Image ${i + 1}`}
-                  loading="lazy"
                 />
               </figure>
             ))}
           </div>
         )}
 
+        {entry.type === 'image' && entry.mediaUrls.length === 0 && (
+          <p className="wiki-image-missing" role="status">
+            No image files are linked to this entry yet. If you just uploaded, try editing the entry to confirm files
+            were saved.
+          </p>
+        )}
+
         {entry.type !== 'text' && entry.content && (
           <div className="wiki-markdown wiki-transcript">
             <h3>{entry.type === 'image' ? 'Caption / Notes' : 'Transcript / Notes'}</h3>
-            <ReactMarkdown>{entry.content}</ReactMarkdown>
+            <ReactMarkdown
+              components={
+                entry.type === 'image'
+                  ? {
+                      // Gallery images come from mediaUrls; avoid duplicate/broken markdown images in caption.
+                      img: () => null,
+                    }
+                  : undefined
+              }
+            >
+              {entry.content}
+            </ReactMarkdown>
           </div>
         )}
       </div>

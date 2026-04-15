@@ -30,7 +30,7 @@ service cloud.firestore {
 
     // Role for Storage rules + app: set role in Console (or Admin SDK). No client writes.
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       allow create, update, delete: if false;
     }
 

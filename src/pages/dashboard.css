@@ -205,3 +205,19 @@
 .dashboard-link-secondary:hover {
   text-decoration: underline;
 }
+
+.dashboard-row-self {
+  background: var(--social-bg);
+}
+
+.dashboard-uid {
+  font-size: 0.75rem;
+  word-break: break-all;
+  display: inline-block;
+  max-width: 12rem;
+}
+
+.dashboard-role-badge {
+  text-transform: capitalize;
+  font-size: 0.875rem;
+}

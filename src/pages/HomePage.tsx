@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useEntries } from '../hooks/useEntries';
 import { useLanguages } from '../hooks/useLanguages';
 import { DEFAULT_LANGUAGE_SLUG } from '../types';
+import { ENTRY_TYPE_LABELS } from '../utils/entryLabels';
 
 function getLanguageDisplayName(slug: string, languages: { slug: string; name: string }[]): string {
   const lang = languages.find((l) => l.slug === slug);
@@ -67,15 +68,24 @@ export function HomePage() {
             const lang = entry.language ?? DEFAULT_LANGUAGE_SLUG;
             return (
               <li key={entry.id} className="entry-list-item">
-                <Link to={`/page/${lang}/${entry.slug}`}>
-                  <span className="entry-type-badge" data-type={entry.type}>
-                    {entry.type}
+                <div className="entry-list-top">
+                  <Link to={`/page/${lang}/${entry.slug}`} className="entry-list-link">
+                    {entry.type === 'image' && entry.mediaUrls[0] && (
+                      <span className="entry-list-thumb" aria-hidden>
+                        <img src={entry.mediaUrls[0]} alt="" loading="lazy" />
+                      </span>
+                    )}
+                    <span className="entry-list-main">
+                      <span className="entry-type-badge" data-type={entry.type}>
+                        {ENTRY_TYPE_LABELS[entry.type]}
+                      </span>
+                      <strong className="entry-list-title">{entry.title}</strong>
+                    </span>
+                  </Link>
+                  <span className="entry-language-badge" title="Language">
+                    {getLanguageDisplayName(lang, languages)}
                   </span>
-                  <strong>{entry.title}</strong>
-                </Link>
-                <span className="entry-language-badge" title="Language">
-                  {getLanguageDisplayName(lang, languages)}
-                </span>
+                </div>
                 {entry.tags.length > 0 && (
                   <div className="entry-tags">
                     {entry.tags.map((tag) => (

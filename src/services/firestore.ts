@@ -13,7 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { Entry } from '../types';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
+import { mapFirestoreEntry } from '../utils/mapFirestoreEntry';
 
 const ENTRIES_COLLECTION = 'entries';
 
@@ -27,14 +27,8 @@ export async function getEntryBySlug(slug: string, language?: string): Promise<E
   const q = query(getEntriesCollection(), ...constraints);
   const snapshot = await getDocs(q);
   if (snapshot.empty) return null;
-  const data = snapshot.docs[0].data();
-  return {
-    id: snapshot.docs[0].id,
-    ...data,
-    language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-    createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-    updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-  } as Entry;
+  const docSnap = snapshot.docs[0];
+  return mapFirestoreEntry(docSnap.id, docSnap.data());
 }
 
 export async function getEntries(): Promise<Entry[]> {
@@ -43,16 +37,7 @@ export async function getEntries(): Promise<Entry[]> {
     orderBy('createdAt', 'desc')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      ...data,
-      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-    } as Entry;
-  });
+  return snapshot.docs.map((d) => mapFirestoreEntry(d.id, d.data()));
 }
 
 export async function getEntriesByLanguage(language: string): Promise<Entry[]> {
@@ -62,16 +47,7 @@ export async function getEntriesByLanguage(language: string): Promise<Entry[]> {
     orderBy('createdAt', 'desc')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      ...data,
-      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-    } as Entry;
-  });
+  return snapshot.docs.map((d) => mapFirestoreEntry(d.id, d.data()));
 }
 
 export async function createEntry(entry: Omit<Entry, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
@@ -101,16 +77,7 @@ export async function getEntriesByTag(tag: string): Promise<Entry[]> {
     where('tags', 'array-contains', tag)
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      ...data,
-      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-    } as Entry;
-  });
+  return snapshot.docs.map((d) => mapFirestoreEntry(d.id, d.data()));
 }
 
 export async function getEntriesByType(type: Entry['type']): Promise<Entry[]> {
@@ -119,16 +86,7 @@ export async function getEntriesByType(type: Entry['type']): Promise<Entry[]> {
     where('type', '==', type)
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      ...data,
-      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-    } as Entry;
-  });
+  return snapshot.docs.map((d) => mapFirestoreEntry(d.id, d.data()));
 }
 
 export async function getEntriesCreatedBy(uid: string): Promise<Entry[]> {
@@ -138,14 +96,5 @@ export async function getEntriesCreatedBy(uid: string): Promise<Entry[]> {
     orderBy('createdAt', 'desc')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      ...data,
-      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
-      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
-      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
-    } as Entry;
-  });
+  return snapshot.docs.map((d) => mapFirestoreEntry(d.id, d.data()));
 }
