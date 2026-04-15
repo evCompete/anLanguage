@@ -4,6 +4,7 @@ import {
   getDocs,
   addDoc,
   updateDoc,
+  deleteDoc,
   query,
   where,
   orderBy,
@@ -88,6 +89,10 @@ export async function updateEntry(id: string, updates: Partial<Omit<Entry, 'id' 
     ...updates,
     updatedAt: Timestamp.now(),
   });
+}
+
+export async function deleteEntry(id: string): Promise<void> {
+  await deleteDoc(doc(db, ENTRIES_COLLECTION, id));
 }
 
 export async function getEntriesByTag(tag: string): Promise<Entry[]> {

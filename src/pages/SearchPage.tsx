@@ -86,6 +86,7 @@ export function SearchPage() {
             <option value="text">Text</option>
             <option value="audio">Audio</option>
             <option value="video">Video</option>
+            <option value="image">Image</option>
           </select>
         </div>
         <div className="search-input-group">

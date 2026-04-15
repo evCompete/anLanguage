@@ -12,9 +12,12 @@ export function useEntryBySlug(
 
   useEffect(() => {
     if (!slug) {
-      setEntry(null);
-      setLoading(false);
-      return;
+      const id = requestAnimationFrame(() => {
+        setEntry(null);
+        setLoading(false);
+        setError(null);
+      });
+      return () => cancelAnimationFrame(id);
     }
 
     let cancelled = false;

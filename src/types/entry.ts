@@ -1,4 +1,4 @@
-export type EntryType = 'text' | 'audio' | 'video';
+export type EntryType = 'text' | 'audio' | 'video' | 'image';
 
 export interface Entry {
   id: string;
@@ -8,7 +8,7 @@ export interface Entry {
   tags: string[];
   mediaUrls: string[];
   slug: string;
-  language: string; // Language slug, e.g. "aaniih-nakoda"
+  language: string; // Language slug, e.g. "aaniiih-nakoda"
   createdAt: Date;
   updatedAt: Date;
   createdBy: string;
@@ -24,4 +24,4 @@ export interface EntryCreateInput {
   createdBy: string;
 }
 
-export interface EntryUpdateInput extends Partial<Omit<EntryCreateInput, 'createdBy'>> {}
+export type EntryUpdateInput = Partial<Omit<EntryCreateInput, 'createdBy'>>;

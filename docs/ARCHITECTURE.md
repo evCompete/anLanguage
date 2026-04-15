@@ -47,7 +47,7 @@ anLanguage/
 | tags | string[] | User-generated tags |
 | mediaUrls | string[] | Storage URLs for audio/video |
 | slug | string | URL-safe identifier (unique per language) |
-| language | string | Language slug (e.g. "aaniih-nakoda") |
+| language | string | Language slug (e.g. "aaniiih-nakoda") |
 | createdAt | Timestamp | |
 | updatedAt | Timestamp | |
 | createdBy | string | Firebase Auth UID |
@@ -56,7 +56,7 @@ anLanguage/
 
 | Field | Type | Description |
 |-------|------|-------------|
-| name | string | Display name (e.g. "Aaniih Nakoda") |
+| name | string | Display name (e.g. "Aaniiih Nakoda") |
 | slug | string | URL-safe identifier |
 | createdAt | Timestamp | |
 

@@ -1,6 +1,6 @@
 # anLanguage
 
-A wiki and repository for the **Aaniih Nakoda** language. Browse entries, search content, and upload text, audio, and video. Designed for language preservation and community use, with support for multiple Indigenous languages.
+A wiki and repository for the **Aaniiih Nakoda** language. Browse entries, search content, and upload text, audio, and video. Designed for language preservation and community use, with support for multiple Indigenous languages.
 
 ## Tech Stack
 

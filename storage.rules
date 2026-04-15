@@ -1,9 +1,44 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{env}/{allPaths=**} {
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function canManageFiles() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        userDoc().data.role in ['admin', 'contributor'];
+    }
+
+    function isStorageAdmin() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        userDoc().data.role == 'admin';
+    }
+
+    function isStorageContributor() {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+        userDoc().data.role == 'contributor';
+    }
+
+    function entryCreatedBy(entryId) {
+      return firestore.get(/databases/(default)/documents/entries/$(entryId)).data.createdBy;
+    }
+
+    function canDeleteStorageObject(entryId) {
+      return isStorageAdmin() ||
+        (isStorageContributor() &&
+         firestore.exists(/databases/(default)/documents/entries/$(entryId)) &&
+         entryCreatedBy(entryId) == request.auth.uid);
+    }
+
+    // Paths: {env}/audio|video|image/{entryId}/{fileName}
+    match /{env}/{mediaType}/{entryId}/{fileName} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if (request.resource != null && canManageFiles()) ||
+        (request.resource == null && canDeleteStorageObject(entryId));
     }
   }
 }

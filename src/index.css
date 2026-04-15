@@ -109,3 +109,37 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.wiki-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.wiki-edit-link {
+  font-size: 0.9375rem;
+  color: var(--text-h);
+  text-decoration: none;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: var(--social-bg);
+}
+
+.wiki-edit-link:hover {
+  color: var(--accent);
+}
+
+.wiki-images figure {
+  margin: 0 0 1rem;
+}
+
+.wiki-images img {
+  display: block;
+  max-width: min(100%, 720px);
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}

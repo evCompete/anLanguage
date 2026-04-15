@@ -1,0 +1,88 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.layout-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.layout-brand {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--text-h);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.layout-brand:hover {
+  color: var(--accent);
+}
+
+.layout-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.layout-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.layout-nav a,
+.layout-signout {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.layout-nav a:hover,
+.layout-signout:hover {
+  background: var(--social-bg);
+  color: var(--text-h);
+}
+
+.layout-nav a:focus-visible,
+.layout-signout:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.layout-main {
+  flex: 1;
+  padding: 1.5rem 1.25rem 2.5rem;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .layout-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .layout-nav {
+    justify-content: center;
+  }
+}

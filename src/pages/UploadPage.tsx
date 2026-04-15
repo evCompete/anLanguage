@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useLanguages } from '../hooks/useLanguages';
 import { createEntry, updateEntry } from '../services/firestore';
-import { uploadAudioFile, uploadVideoFile } from '../services/storage';
+import { uploadMediaForEntry } from '../services/storage';
+import { entryUsesMediaUploads, mediaAcceptForType, mediaFieldLabel } from '../utils/entryMedia';
 import { createLanguage } from '../services/languages';
 import { slugify } from '../utils/slugify';
 import { DEFAULT_LANGUAGE_SLUG } from '../types';
 import type { Entry, EntryType } from '../types';
+import './upload-page.css';
 
 function parseTagsInput(value: string): string[] {
   return value
@@ -51,7 +53,7 @@ export function UploadPage() {
     e.preventDefault();
     if (!user) return;
 
-    if ((type === 'audio' || type === 'video') && mediaFiles.length === 0) {
+    if (entryUsesMediaUploads(type) && mediaFiles.length === 0) {
       setError(`Please select at least one ${type} file.`);
       return;
     }
@@ -79,15 +81,8 @@ export function UploadPage() {
 
       const id = await createEntry(entryData);
 
-      if (type === 'audio' || type === 'video') {
-        const mediaUrls: string[] = [];
-        for (const file of mediaFiles) {
-          const url =
-            type === 'audio'
-              ? await uploadAudioFile(id, file)
-              : await uploadVideoFile(id, file);
-          mediaUrls.push(url);
-        }
+      if (entryUsesMediaUploads(type)) {
+        const mediaUrls = await uploadMediaForEntry(type, id, mediaFiles);
         if (mediaUrls.length > 0) {
           await updateEntry(id, { mediaUrls });
         }
@@ -131,6 +126,7 @@ export function UploadPage() {
             <option value="text">Text</option>
             <option value="audio">Audio</option>
             <option value="video">Video</option>
+            <option value="image">Image</option>
           </select>
         </div>
 
@@ -206,7 +202,7 @@ export function UploadPage() {
 
         <div className="upload-field">
           <label htmlFor="upload-content">
-            {type === 'text' ? 'Content *' : 'Transcript / Notes'}
+            {type === 'text' ? 'Content *' : 'Caption / Transcript / Notes'}
           </label>
             <textarea
               id="upload-content"
@@ -215,7 +211,7 @@ export function UploadPage() {
               placeholder={
                 type === 'text'
                   ? 'Markdown supported'
-                  : 'Optional transcript or notes for audio/video'
+                  : 'Optional caption, transcript, or notes (Markdown supported)'
               }
               rows={8}
               required={type === 'text'}
@@ -223,15 +219,13 @@ export function UploadPage() {
             />
         </div>
 
-        {(type === 'audio' || type === 'video') && (
+        {entryUsesMediaUploads(type) && (
           <div className="upload-field">
-            <label htmlFor="upload-media">
-              {type === 'audio' ? 'Audio file(s)' : 'Video file(s)'} *
-            </label>
+            <label htmlFor="upload-media">{mediaFieldLabel(type)} *</label>
             <input
               id="upload-media"
               type="file"
-              accept={type === 'audio' ? 'audio/*' : 'video/*'}
+              accept={mediaAcceptForType(type)}
               multiple
               onChange={(e) => setMediaFiles(Array.from(e.target.files ?? []))}
               disabled={submitting}

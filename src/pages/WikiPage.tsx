@@ -1,9 +1,11 @@
 import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+import { useAuthContext } from '../hooks/useAuthContext';
 import { useEntryBySlug } from '../hooks/useEntryBySlug';
 
 export function WikiPage() {
   const { language, slug } = useParams<{ language: string; slug: string }>();
+  const { canManageEntry, profileReady } = useAuthContext();
   const { entry, loading, error } = useEntryBySlug(slug ?? '', language ?? undefined);
 
   if (loading) {
@@ -31,8 +33,13 @@ export function WikiPage() {
             {entry.type}
           </span>
           <span className="wiki-language" title="Language">
-            {entry.language?.replace(/-/g, ' ') ?? 'Aaniih Nakoda'}
+            {entry.language?.replace(/-/g, ' ') ?? 'Aaniiih Nakoda'}
           </span>
+          {profileReady && canManageEntry(entry.createdBy) && language && slug && (
+            <Link className="wiki-edit-link" to={`/admin/edit/${language}/${slug}`}>
+              Edit entry
+            </Link>
+          )}
         </div>
         <h1>{entry.title}</h1>
         {entry.tags.length > 0 && (
@@ -77,9 +84,23 @@ export function WikiPage() {
           </div>
         )}
 
+        {entry.type === 'image' && entry.mediaUrls?.length && (
+          <div className="wiki-media wiki-images">
+            {entry.mediaUrls.map((url, i) => (
+              <figure key={i}>
+                <img
+                  src={url}
+                  alt={entry.title ? `${entry.title} (${i + 1})` : `Image ${i + 1}`}
+                  loading="lazy"
+                />
+              </figure>
+            ))}
+          </div>
+        )}
+
         {entry.type !== 'text' && entry.content && (
           <div className="wiki-markdown wiki-transcript">
-            <h3>Transcript / Notes</h3>
+            <h3>{entry.type === 'image' ? 'Caption / Notes' : 'Transcript / Notes'}</h3>
             <ReactMarkdown>{entry.content}</ReactMarkdown>
           </div>
         )}

@@ -6,7 +6,9 @@ import { HomePage } from './pages/HomePage';
 import { WikiPage } from './pages/WikiPage';
 import { SearchPage } from './pages/SearchPage';
 import { LoginPage } from './pages/LoginPage';
+import { SignUpPage } from './pages/SignUpPage';
 import { UploadPage } from './pages/UploadPage';
+import { EditEntryPage } from './pages/EditEntryPage';
 import './App.css';
 
 function App() {
@@ -19,11 +21,20 @@ function App() {
             <Route path="page/:language/:slug" element={<WikiPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="login" element={<LoginPage />} />
+            <Route path="sign-up" element={<SignUpPage />} />
             <Route
               path="admin/upload"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requireContributorAccess>
                   <UploadPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="admin/edit/:language/:slug"
+              element={
+                <ProtectedRoute requireContributorAccess>
+                  <EditEntryPage />
                 </ProtectedRoute>
               }
             />

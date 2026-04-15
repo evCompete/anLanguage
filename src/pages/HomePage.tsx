@@ -36,9 +36,9 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <h1>Aaniih Nakoda Language Repository</h1>
+      <h1>Aaniiih Nakoda Language Repository</h1>
       <p className="home-intro">
-        Welcome to the wiki repository for the Aaniih Nakoda language. Browse entries, search, and explore.
+        Welcome to the wiki repository for the Aaniiih Nakoda language. Browse entries, search, and explore.
       </p>
 
       {languages.length > 1 && (

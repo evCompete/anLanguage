@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
+import { getAuthErrorMessage } from '../utils/authErrors';
+import './auth-pages.css';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
@@ -21,17 +23,17 @@ export function LoginPage() {
       await signIn(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sign in');
+      setError(getAuthErrorMessage(err, 'Failed to sign in.'));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="login-page">
+    <div className="auth-page">
       <h1>Sign in</h1>
-      <p>Sign in to contribute to the Aaniih Nakoda language repository.</p>
-      <form onSubmit={handleSubmit} className="login-form">
+      <p>Sign in to contribute to the Aaniiih Nakoda language repository.</p>
+      <form onSubmit={handleSubmit} className="auth-form">
         <label htmlFor="email">Email</label>
         <input
           id="email"
@@ -52,12 +54,15 @@ export function LoginPage() {
           autoComplete="current-password"
           disabled={submitting}
         />
-        {error && <p className="login-error">{error}</p>}
+        {error && <p className="auth-error">{error}</p>}
         <button type="submit" disabled={submitting}>
           {submitting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-      <p className="login-back">
+      <p className="auth-footer">
+        Need an account? <Link to="/sign-up">Sign up</Link>
+      </p>
+      <p className="auth-footer auth-footer-secondary">
         <Link to="/">Back to wiki</Link>
       </p>
     </div>
