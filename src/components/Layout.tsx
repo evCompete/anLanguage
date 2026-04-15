@@ -15,7 +15,10 @@ export function Layout() {
           <Link to="/">Home</Link>
           <Link to="/search">Search</Link>
           {canUploadEntry && (
-            <Link to="/admin/upload">Upload</Link>
+            <>
+              <Link to="/admin/dashboard">Dashboard</Link>
+              <Link to="/admin/upload">Upload</Link>
+            </>
           )}
           {user && (
             <button type="button" onClick={() => signOut()} className="layout-signout">

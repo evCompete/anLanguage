@@ -130,3 +130,22 @@ export async function getEntriesByType(type: Entry['type']): Promise<Entry[]> {
     } as Entry;
   });
 }
+
+export async function getEntriesCreatedBy(uid: string): Promise<Entry[]> {
+  const q = query(
+    getEntriesCollection(),
+    where('createdBy', '==', uid),
+    orderBy('createdAt', 'desc')
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      ...data,
+      language: data.language ?? DEFAULT_LANGUAGE_SLUG,
+      createdAt: data.createdAt?.toDate?.()?.toISOString() ?? data.createdAt,
+      updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? data.updatedAt,
+    } as Entry;
+  });
+}

@@ -11,6 +11,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   'auth/user-disabled': 'This account has been disabled.',
   'auth/too-many-requests': 'Too many attempts. Try again later.',
   'auth/network-request-failed': 'Network error. Check your connection and try again.',
+  'auth/requires-recent-login': 'For security, sign out and sign in again, then try this action.',
+  'auth/credential-mismatch': 'Current password is incorrect.',
 };
 
 export function getAuthErrorMessage(error: unknown, fallback: string): string {

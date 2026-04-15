@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage';
 import { SignUpPage } from './pages/SignUpPage';
 import { UploadPage } from './pages/UploadPage';
 import { EditEntryPage } from './pages/EditEntryPage';
+import { DashboardPage } from './pages/DashboardPage';
 import './App.css';
 
 function App() {
@@ -22,6 +23,14 @@ function App() {
             <Route path="search" element={<SearchPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="sign-up" element={<SignUpPage />} />
+            <Route
+              path="admin/dashboard"
+              element={
+                <ProtectedRoute requireContributorAccess>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="admin/upload"
               element={
