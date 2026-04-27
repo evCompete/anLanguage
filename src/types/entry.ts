@@ -8,7 +8,7 @@ export interface Entry {
   tags: string[];
   mediaUrls: string[];
   slug: string;
-  language: string; // Language slug, e.g. "aaniiih-nakoda"
+  language: string; // Language slug (e.g. "aaniiih", "nakoda"); empty if unset in legacy data
   createdAt: Date;
   updatedAt: Date;
   createdBy: string;

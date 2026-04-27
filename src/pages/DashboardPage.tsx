@@ -2,12 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useAllUsers } from '../hooks/useAllUsers';
+import { useLanguages } from '../hooks/useLanguages';
 import { useMyEntries } from '../hooks/useMyEntries';
+import { setUserRoleRemote } from '../services/adminUsers';
 import { changeAccountEmail, changeAccountPassword } from '../services/account';
 import { getAuthErrorMessage } from '../utils/authErrors';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
+import { getCallableErrorMessage } from '../utils/callableErrors';
+import type { UserRole } from '../types';
 import type { Entry } from '../types';
 import { ENTRY_TYPE_LABELS } from '../utils/entryLabels';
+import { languageSlugForPath } from '../utils/entryLanguagePath';
+import { getLanguageDisplayName } from '../utils/searchFilters';
 import './dashboard.css';
 
 function formatWhen(value: string | Date | undefined): string {
@@ -22,12 +27,17 @@ function formatWhen(value: string | Date | undefined): string {
 
 export function DashboardPage() {
   const { user, role, isAdmin } = useAuthContext();
+  const { languages } = useLanguages();
   const { entries, loading, error } = useMyEntries(user?.uid);
   const {
     users: allUsers,
     loading: usersLoading,
     error: usersError,
+    refetch: refetchUsers,
   } = useAllUsers(isAdmin);
+
+  const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
+  const [roleChangeError, setRoleChangeError] = useState<string | null>(null);
 
   const [newEmail, setNewEmail] = useState('');
   const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
@@ -89,6 +99,30 @@ export function DashboardPage() {
     }
   }
 
+  async function handleUserRoleChange(targetUid: string, currentRole: UserRole, nextRole: UserRole) {
+    if (nextRole === currentRole) return;
+    if (
+      user?.uid === targetUid &&
+      currentRole === 'admin' &&
+      nextRole !== 'admin' &&
+      !window.confirm(
+        'You will lose admin access for this account until another admin restores it. Continue?'
+      )
+    ) {
+      return;
+    }
+    setRoleChangeError(null);
+    setRoleUpdatingId(targetUid);
+    try {
+      await setUserRoleRemote(targetUid, nextRole);
+      refetchUsers();
+    } catch (err) {
+      setRoleChangeError(getCallableErrorMessage(err, 'Could not update role.'));
+    } finally {
+      setRoleUpdatingId(null);
+    }
+  }
+
   return (
     <div className="dashboard">
       <h1>Dashboard</h1>
@@ -102,9 +136,11 @@ export function DashboardPage() {
           <h2 id="dash-users-heading">All users</h2>
           <p className="dashboard-hint">
             Firestore profiles (email and role from signup / admin tools). User IDs match Firebase Authentication.
+            Change a user&apos;s role with the menu below; updates use the Cloud Function <code>setUserRole</code>.
           </p>
           {usersLoading && <p className="dashboard-muted">Loading users…</p>}
           {usersError && <p className="dashboard-error">{usersError.message}</p>}
+          {roleChangeError && <p className="dashboard-error">{roleChangeError}</p>}
           {!usersLoading && !usersError && allUsers.length === 0 && (
             <p className="dashboard-muted">No user documents found.</p>
           )}
@@ -127,9 +163,20 @@ export function DashboardPage() {
                     >
                       <td>{u.email ?? '—'}</td>
                       <td>
-                        <span className="dashboard-role-badge" data-role={u.role}>
-                          {u.role}
-                        </span>
+                        <select
+                          className="dashboard-role-select"
+                          aria-label={`Role for ${u.email ?? u.id}`}
+                          value={u.role}
+                          disabled={roleUpdatingId !== null}
+                          onChange={(e) => {
+                            const nextRole = e.target.value as UserRole;
+                            void handleUserRoleChange(u.id, u.role, nextRole);
+                          }}
+                        >
+                          <option value="viewer">Viewer</option>
+                          <option value="contributor">Contributor</option>
+                          <option value="admin">Admin</option>
+                        </select>
                       </td>
                       <td>
                         <code className="dashboard-uid">{u.id}</code>
@@ -252,19 +299,23 @@ export function DashboardPage() {
               </thead>
               <tbody>
                 {entries.map((entry: Entry) => {
-                  const lang = entry.language ?? DEFAULT_LANGUAGE_SLUG;
+                  const pathLang = languageSlugForPath(entry.language);
+                  const lang = (entry.language ?? '').trim();
                   return (
                     <tr key={entry.id}>
                       <td>
-                        <Link to={`/page/${lang}/${entry.slug}`} className="dashboard-link">
+                        <Link to={`/page/${pathLang}/${entry.slug}`} className="dashboard-link">
                           {entry.title}
                         </Link>
                       </td>
                       <td>{ENTRY_TYPE_LABELS[entry.type]}</td>
-                      <td>{lang.replace(/-/g, ' ')}</td>
+                      <td>{getLanguageDisplayName(lang, languages)}</td>
                       <td>{formatWhen(entry.updatedAt)}</td>
                       <td>
-                        <Link to={`/admin/edit/${lang}/${entry.slug}`} className="dashboard-link-secondary">
+                        <Link
+                          to={`/admin/edit/${pathLang}/${entry.slug}`}
+                          className="dashboard-link-secondary"
+                        >
                           Edit
                         </Link>
                       </td>

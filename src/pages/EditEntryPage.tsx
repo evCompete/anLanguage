@@ -2,9 +2,14 @@ import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useEntryBySlug } from '../hooks/useEntryBySlug';
+import { useLanguages } from '../hooks/useLanguages';
 import { deleteEntry, updateEntry } from '../services/firestore';
+import { createLanguage } from '../services/languages';
 import { deleteFilesByDownloadUrls, uploadMediaForEntry } from '../services/storage';
+import { UNSPECIFIED_LANGUAGE_ROUTE } from '../types';
 import { entryUsesMediaUploads, mediaAcceptForType } from '../utils/entryMedia';
+import { languageSlugForPath } from '../utils/entryLanguagePath';
+import { slugify } from '../utils/slugify';
 import './upload-page.css';
 
 function parseTagsInput(value: string): string[] {
@@ -16,13 +21,17 @@ function parseTagsInput(value: string): string[] {
 
 export function EditEntryPage() {
   const { language, slug } = useParams<{ language: string; slug: string }>();
-  const { user, canManageEntry, profileReady } = useAuthContext();
+  const { user, isAdmin, canManageEntry, profileReady } = useAuthContext();
   const navigate = useNavigate();
+  const { languages, refetch: refetchLanguages } = useLanguages();
   const { entry, loading, error } = useEntryBySlug(slug ?? '', language);
 
   const [title, setTitle] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [content, setContent] = useState('');
+  const [languageSlug, setLanguageSlug] = useState('');
+  const [newLanguageName, setNewLanguageName] = useState('');
+  const [showNewLanguageInput, setShowNewLanguageInput] = useState(false);
   const [currentMediaUrls, setCurrentMediaUrls] = useState<string[]>([]);
   const [newMediaFiles, setNewMediaFiles] = useState<File[]>([]);
   const [formReady, setFormReady] = useState(false);
@@ -34,21 +43,47 @@ export function EditEntryPage() {
 
   useEffect(() => {
     setFormReady(false);
+    setShowNewLanguageInput(false);
+    setNewLanguageName('');
   }, [language, slug]);
 
   useEffect(() => {
     if (!entry || formReady) return;
     if (slug && entry.slug !== slug) return;
-    if (language && entry.language !== language) return;
+    const routeLang = language ?? '';
+    if (
+      routeLang &&
+      routeLang !== UNSPECIFIED_LANGUAGE_ROUTE &&
+      (entry.language ?? '').trim() !== routeLang
+    ) {
+      return;
+    }
     setTitle(entry.title);
     setTagsInput(entry.tags.join(', '));
     setContent(entry.content ?? '');
+    setLanguageSlug((entry.language ?? '').trim());
     const urls = [...(entry.mediaUrls ?? [])];
     setCurrentMediaUrls(urls);
     baselineMediaUrlsRef.current = urls;
     setNewMediaFiles([]);
     setFormReady(true);
   }, [entry, formReady, slug, language]);
+
+  async function handleAddLanguage() {
+    if (!isAdmin) return;
+    if (!newLanguageName.trim()) return;
+    setSubmitError(null);
+    try {
+      await createLanguage(newLanguageName.trim());
+      await refetchLanguages();
+      const nextSlug = slugify(newLanguageName.trim());
+      setLanguageSlug(nextSlug);
+      setNewLanguageName('');
+      setShowNewLanguageInput(false);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to create language');
+    }
+  }
 
   function removeMediaUrl(url: string) {
     setCurrentMediaUrls((prev) => prev.filter((u) => u !== url));
@@ -58,6 +93,20 @@ export function EditEntryPage() {
     e.preventDefault();
     if (!user || !entry) return;
 
+    if (showNewLanguageInput) {
+      if (!isAdmin) {
+        setSubmitError('Only admins can add new languages.');
+        return;
+      }
+      if (!newLanguageName.trim()) {
+        setSubmitError('Enter a language name or cancel.');
+        return;
+      }
+    } else if (!languageSlug.trim()) {
+      setSubmitError('Please select a language.');
+      return;
+    }
+
     const type = entry.type;
     if (entryUsesMediaUploads(type) && currentMediaUrls.length === 0 && newMediaFiles.length === 0) {
       setSubmitError(`Add at least one ${type} file or keep an existing one.`);
@@ -66,6 +115,11 @@ export function EditEntryPage() {
 
     setSubmitError(null);
     setSubmitting(true);
+
+    const effectiveLanguage =
+      showNewLanguageInput && newLanguageName.trim()
+        ? slugify(newLanguageName.trim())
+        : languageSlug.trim();
 
     try {
       let mediaUrls = [...currentMediaUrls];
@@ -82,6 +136,7 @@ export function EditEntryPage() {
         title: title.trim(),
         tags: parseTagsInput(tagsInput),
         content: content.trim(),
+        language: effectiveLanguage,
         ...(entryUsesMediaUploads(type) ? { mediaUrls } : {}),
       });
 
@@ -93,8 +148,8 @@ export function EditEntryPage() {
         baselineMediaUrlsRef.current = mediaUrls;
       }
 
-      const lang = language ?? entry.language;
-      navigate(`/page/${lang}/${entry.slug}`);
+      const pathLang = languageSlugForPath(effectiveLanguage);
+      navigate(`/page/${pathLang}/${entry.slug}`);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to update entry');
     } finally {
@@ -162,6 +217,10 @@ export function EditEntryPage() {
 
   const type = entry.type;
   const showMedia = entryUsesMediaUploads(type);
+  const viewPathLang = language ?? UNSPECIFIED_LANGUAGE_ROUTE;
+  const storedLang = (entry.language ?? '').trim();
+  const hasLegacyLanguageOption =
+    Boolean(storedLang) && !languages.some((l) => l.slug === storedLang);
 
   return (
     <div className="upload-page">
@@ -169,7 +228,7 @@ export function EditEntryPage() {
       <p className="upload-edit-hint">
         Type: <strong>{type}</strong>
         {' · '}
-        <Link to={`/page/${language}/${slug}`}>View entry</Link>
+        <Link to={`/page/${viewPathLang}/${slug}`}>View entry</Link>
       </p>
 
       <form onSubmit={handleSubmit} className="upload-form">
@@ -183,6 +242,73 @@ export function EditEntryPage() {
             required
             disabled={submitting || deleting}
           />
+        </div>
+
+        <div className="upload-field">
+          <label htmlFor="edit-language">Language *</label>
+          {showNewLanguageInput ? (
+            <div className="upload-new-language">
+              <input
+                id="edit-language"
+                type="text"
+                value={newLanguageName}
+                onChange={(e) => setNewLanguageName(e.target.value)}
+                placeholder="e.g. Lakota"
+                disabled={submitting || deleting}
+              />
+              <div className="upload-new-language-actions">
+                <button
+                  type="button"
+                  onClick={handleAddLanguage}
+                  disabled={submitting || deleting || !newLanguageName.trim()}
+                >
+                  Add language
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewLanguageInput(false);
+                    setNewLanguageName('');
+                  }}
+                  disabled={submitting || deleting}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="upload-language-select">
+              <select
+                id="edit-language"
+                value={languageSlug}
+                onChange={(e) => setLanguageSlug(e.target.value)}
+                disabled={submitting || deleting}
+                required
+              >
+                <option value="" disabled>
+                  Select a language…
+                </option>
+                {hasLegacyLanguageOption && (
+                  <option value={storedLang}>{storedLang.replace(/-/g, ' ')} (saved)</option>
+                )}
+                {languages.map((lang) => (
+                  <option key={lang.id} value={lang.slug}>
+                    {lang.name}
+                  </option>
+                ))}
+              </select>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="upload-add-language"
+                  onClick={() => setShowNewLanguageInput(true)}
+                  disabled={submitting || deleting}
+                >
+                  + Add new language
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="upload-field">

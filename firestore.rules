@@ -28,6 +28,21 @@ service cloud.firestore {
         (isContributorOnly() && resource.data.createdBy == request.auth.uid);
     }
 
+    function tagOwnedByCaller() {
+      return isContributorOnly() &&
+        resource.data.createdBy == request.auth.uid;
+    }
+
+    function tagCreateValidForContributor() {
+      return isContributorOnly() &&
+        request.resource.data.createdBy == request.auth.uid;
+    }
+
+    function tagUpdateValidForContributor() {
+      return tagOwnedByCaller() &&
+        request.resource.data.createdBy == resource.data.createdBy;
+    }
+
     // Role for Storage rules + app: set role in Console (or Admin SDK). No client writes.
     match /users/{userId} {
       allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
@@ -47,12 +62,14 @@ service cloud.firestore {
 
     match /tags/{tagId} {
       allow read: if true;
-      allow create, update, delete: if isContributorOrAdmin();
+      allow create: if isAdmin() || tagCreateValidForContributor();
+      allow update: if isAdmin() || tagUpdateValidForContributor();
+      allow delete: if isAdmin() || tagOwnedByCaller();
     }
 
     match /languages/{languageId} {
       allow read: if true;
-      allow create, update, delete: if isContributorOrAdmin();
+      allow create, update, delete: if isAdmin();
     }
   }
 }

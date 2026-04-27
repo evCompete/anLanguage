@@ -1,9 +1,34 @@
-import { Link, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
 import './Layout.css';
 
 export function Layout() {
   const { user, signOut, canUploadEntry } = useAuthContext();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const [navQuery, setNavQuery] = useState('');
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      if (location.pathname === '/search') {
+        setNavQuery(searchParams.get('q') ?? '');
+      } else if (location.pathname === '/search/advanced') {
+        const q = searchParams.get('q');
+        if (q !== null) {
+          setNavQuery(q);
+        }
+      }
+    });
+  }, [location.pathname, searchParams]);
+
+  function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const trimmed = navQuery.trim();
+    navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search');
+  }
 
   return (
     <div className="layout">
@@ -12,8 +37,20 @@ export function Layout() {
           anLanguage
         </Link>
         <nav className="layout-nav">
-          <Link to="/">Home</Link>
-          <Link to="/search">Search</Link>
+          <form className="layout-nav-search" onSubmit={handleSearchSubmit} role="search">
+            <label htmlFor="layout-nav-search-input" className="visually-hidden">
+              Search entries
+            </label>
+            <input
+              id="layout-nav-search-input"
+              type="search"
+              className="layout-nav-search-input"
+              placeholder="Search…"
+              autoComplete="off"
+              value={navQuery}
+              onChange={(e) => setNavQuery(e.target.value)}
+            />
+          </form>
           {canUploadEntry && (
             <>
               <Link to="/admin/dashboard">Dashboard</Link>

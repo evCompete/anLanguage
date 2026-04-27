@@ -7,10 +7,10 @@ import { defineString } from 'firebase-functions/params';
 initializeApp();
 const db = getFirestore();
 
-/** New signups get this role unless FIRST_ADMIN_EMAIL matches (then they become admin). */
+/** New signups get this role unless FIRST_ADMIN_EMAIL matches (then they become admin). Contributor is never the default: only an admin may promote a user via setUserRole. */
 const defaultNewUserRole = defineString('DEFAULT_NEW_USER_ROLE', {
-  default: 'contributor',
-  description: 'viewer | contributor | admin — applied on first signup',
+  default: 'viewer',
+  description: 'viewer | contributor | admin — applied on first signup (use viewer; contributor only via admin)',
 });
 
 /** If set, this exact email (case-insensitive) always gets admin on signup. */
@@ -25,7 +25,7 @@ function parseRole(value: string): UserRole {
   if (value === 'admin' || value === 'contributor' || value === 'viewer') {
     return value;
   }
-  return 'contributor';
+  return 'viewer';
 }
 
 function resolveRoleOnSignup(email: string | undefined): UserRole {
@@ -34,7 +34,12 @@ function resolveRoleOnSignup(email: string | undefined): UserRole {
   if (adminEm.length > 0 && em === adminEm) {
     return 'admin';
   }
-  return parseRole(defaultNewUserRole.value());
+  const fromParam = parseRole(defaultNewUserRole.value());
+  // Contributor is never assigned on signup, even if DEFAULT_NEW_USER_ROLE is misconfigured.
+  if (fromParam === 'contributor') {
+    return 'viewer';
+  }
+  return fromParam;
 }
 
 /**

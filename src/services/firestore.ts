@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { Entry } from '../types';
+import { UNSPECIFIED_LANGUAGE_ROUTE } from '../types';
 import { mapFirestoreEntry } from '../utils/mapFirestoreEntry';
 
 const ENTRIES_COLLECTION = 'entries';
@@ -23,7 +24,10 @@ function getEntriesCollection(firestore?: Firestore) {
 
 export async function getEntryBySlug(slug: string, language?: string): Promise<Entry | null> {
   const constraints = [where('slug', '==', slug)];
-  if (language) constraints.push(where('language', '==', language));
+  const lang = language?.trim();
+  if (lang && lang !== UNSPECIFIED_LANGUAGE_ROUTE) {
+    constraints.push(where('language', '==', lang));
+  }
   const q = query(getEntriesCollection(), ...constraints);
   const snapshot = await getDocs(q);
   if (snapshot.empty) return null;
@@ -51,6 +55,9 @@ export async function getEntriesByLanguage(language: string): Promise<Entry[]> {
 }
 
 export async function createEntry(entry: Omit<Entry, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
+  if (!entry.language?.trim()) {
+    throw new Error('Language is required.');
+  }
   const ref = await addDoc(getEntriesCollection(), {
     ...entry,
     createdAt: Timestamp.now(),
@@ -60,6 +67,9 @@ export async function createEntry(entry: Omit<Entry, 'id' | 'createdAt' | 'updat
 }
 
 export async function updateEntry(id: string, updates: Partial<Omit<Entry, 'id' | 'createdAt'>>): Promise<void> {
+  if (updates.language !== undefined && !updates.language.trim()) {
+    throw new Error('Language is required.');
+  }
   const ref = doc(db, ENTRIES_COLLECTION, id);
   await updateDoc(ref, {
     ...updates,

@@ -9,8 +9,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { Language } from '../types';
+import { SEED_LANGUAGES } from '../types';
 import { slugify } from '../utils/slugify';
-import { DEFAULT_LANGUAGE_SLUG, DEFAULT_LANGUAGE_NAME } from '../types';
 
 const LANGUAGES_COLLECTION = 'languages';
 
@@ -26,19 +26,19 @@ export async function getLanguages(): Promise<Language[]> {
     ...d.data(),
   })) as Language[];
 
-  // Always include default language if not in collection (for first-time setup)
-  const hasDefault = languages.some((l) => l.slug === DEFAULT_LANGUAGE_SLUG);
-  if (!hasDefault) {
-    return [
-      {
-        id: '__default__',
-        name: DEFAULT_LANGUAGE_NAME,
-        slug: DEFAULT_LANGUAGE_SLUG,
-      },
-      ...languages,
-    ];
+  const existingSlugs = new Set(languages.map((l) => l.slug));
+  const seeds: Language[] = [];
+  for (const seed of SEED_LANGUAGES) {
+    if (!existingSlugs.has(seed.slug)) {
+      seeds.push({
+        id: `__seed_${seed.slug}__`,
+        name: seed.name,
+        slug: seed.slug,
+      });
+    }
   }
-  return languages;
+
+  return [...seeds, ...languages];
 }
 
 export async function createLanguage(name: string): Promise<string> {

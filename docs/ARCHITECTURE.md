@@ -47,7 +47,7 @@ anLanguage/
 | tags | string[] | User-generated tags |
 | mediaUrls | string[] | Storage URLs for audio/video |
 | slug | string | URL-safe identifier (unique per language) |
-| language | string | Language slug (e.g. "aaniiih-nakoda") |
+| language | string | Language slug (e.g. "aaniiih", "nakoda") |
 | createdAt | Timestamp | |
 | updatedAt | Timestamp | |
 | createdBy | string | Firebase Auth UID |
@@ -56,16 +56,17 @@ anLanguage/
 
 | Field | Type | Description |
 |-------|------|-------------|
-| name | string | Display name (e.g. "Aaniiih Nakoda") |
+| name | string | Display name (e.g. "Aaniiih", "Nakoda") |
 | slug | string | URL-safe identifier |
 | createdAt | Timestamp | |
 
 **tags** (optional, for future autocomplete)
 
-| Field | Type |
-|-------|------|
-| name | string |
-| usageCount | number |
+| Field | Type | Description |
+|-------|------|-------------|
+| name | string | |
+| usageCount | number | |
+| createdBy | string | Auth UID of creator; required for contributor writes per [firestore.rules](../firestore.rules) |
 
 ### Firebase Storage Paths
 

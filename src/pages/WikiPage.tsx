@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { useAuthContext } from '../hooks/useAuthContext';
 import { useEntryBySlug } from '../hooks/useEntryBySlug';
+import { useLanguages } from '../hooks/useLanguages';
+import { getLanguageDisplayName } from '../utils/searchFilters';
 
 function WikiFigureImage({ url, alt }: { url: string; alt: string }) {
   const [failed, setFailed] = useState(false);
@@ -26,6 +28,7 @@ function WikiFigureImage({ url, alt }: { url: string; alt: string }) {
 export function WikiPage() {
   const { language, slug } = useParams<{ language: string; slug: string }>();
   const { canManageEntry, profileReady } = useAuthContext();
+  const { languages } = useLanguages();
   const { entry, loading, error } = useEntryBySlug(slug ?? '', language ?? undefined);
 
   if (loading) {
@@ -53,7 +56,7 @@ export function WikiPage() {
             {entry.type}
           </span>
           <span className="wiki-language" title="Language">
-            {entry.language?.replace(/-/g, ' ') ?? 'Aaniiih Nakoda'}
+            {getLanguageDisplayName(entry.language ?? '', languages)}
           </span>
           {profileReady && canManageEntry(entry.createdBy) && language && slug && (
             <Link className="wiki-edit-link" to={`/admin/edit/${language}/${slug}`}>

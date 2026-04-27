@@ -1,45 +1,32 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { EntrySearchResults } from '../components/EntrySearchResults';
 import { useEntries } from '../hooks/useEntries';
 import { useLanguages } from '../hooks/useLanguages';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
-import type { Entry } from '../types';
-import { ENTRY_TYPE_LABELS } from '../utils/entryLabels';
+import { filterEntries } from '../utils/searchFilters';
 
-function getLanguageDisplayName(slug: string, languages: { slug: string; name: string }[]): string {
-  const lang = languages.find((l) => l.slug === slug);
-  return lang?.name ?? slug.replace(/-/g, ' ');
-}
-
-function filterEntries(
-  entries: Entry[],
-  query: string,
-  typeFilter: string,
-  tagFilter: string,
-  languageFilter: string
-): Entry[] {
-  const q = query.toLowerCase().trim();
-  return entries.filter((entry) => {
-    const matchesQuery =
-      !q ||
-      entry.title.toLowerCase().includes(q) ||
-      (entry.content ?? '').toLowerCase().includes(q) ||
-      entry.tags.some((t) => t.toLowerCase().includes(q));
-    const matchesType = !typeFilter || entry.type === typeFilter;
-    const matchesTag = !tagFilter || entry.tags.includes(tagFilter);
-    const entryLang = entry.language ?? DEFAULT_LANGUAGE_SLUG;
-    const matchesLanguage = !languageFilter || entryLang === languageFilter;
-    return matchesQuery && matchesType && matchesTag && matchesLanguage;
-  });
+function quickSearchHref(query: string): string {
+  const trimmed = query.trim();
+  return trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
 }
 
 export function SearchPage() {
+  const [searchParams] = useSearchParams();
   const { entries, loading, error } = useEntries();
   const { languages } = useLanguages();
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [tagFilter, setTagFilter] = useState('');
   const [languageFilter, setLanguageFilter] = useState('');
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      const q = searchParams.get('q');
+      if (q !== null) {
+        setQuery(q);
+      }
+    });
+  }, [searchParams]);
 
   const allTags = Array.from(new Set(entries.flatMap((e) => e.tags))).sort();
 
@@ -63,7 +50,10 @@ export function SearchPage() {
 
   return (
     <div className="search-page">
-      <h1>Search</h1>
+      <p className="search-page-nav">
+        <Link to={quickSearchHref(query)}>Quick search</Link>
+      </p>
+      <h1>Advanced search</h1>
 
       <div className="search-filters">
         <div className="search-input-group">
@@ -126,42 +116,7 @@ export function SearchPage() {
         <p className="search-results-count">
           {filtered.length} {filtered.length === 1 ? 'result' : 'results'}
         </p>
-        <ul className="entry-list">
-          {filtered.map((entry) => {
-            const lang = entry.language ?? DEFAULT_LANGUAGE_SLUG;
-            return (
-              <li key={entry.id} className="entry-list-item">
-                <div className="entry-list-top">
-                  <Link to={`/page/${lang}/${entry.slug}`} className="entry-list-link">
-                    {entry.type === 'image' && entry.mediaUrls[0] && (
-                      <span className="entry-list-thumb" aria-hidden>
-                        <img src={entry.mediaUrls[0]} alt="" loading="lazy" />
-                      </span>
-                    )}
-                    <span className="entry-list-main">
-                      <span className="entry-type-badge" data-type={entry.type}>
-                        {ENTRY_TYPE_LABELS[entry.type]}
-                      </span>
-                      <strong className="entry-list-title">{entry.title}</strong>
-                    </span>
-                  </Link>
-                  <span className="entry-language-badge" title="Language">
-                    {getLanguageDisplayName(lang, languages)}
-                  </span>
-                </div>
-                {entry.tags.length > 0 && (
-                  <div className="entry-tags">
-                    {entry.tags.map((tag) => (
-                      <span key={tag} className="entry-tag">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <EntrySearchResults entries={filtered} languages={languages} />
       </div>
     </div>
   );

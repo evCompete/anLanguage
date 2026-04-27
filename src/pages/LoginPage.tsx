@@ -32,7 +32,7 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <h1>Sign in</h1>
-      <p>Sign in to contribute to the Aaniiih Nakoda language repository.</p>
+      <p>Sign in to contribute to the Aaniiih and Nakoda language repository.</p>
       <form onSubmit={handleSubmit} className="auth-form">
         <label htmlFor="email">Email</label>
         <input

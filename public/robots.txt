@@ -1,0 +1,3 @@
+# Discourage crawlers from indexing the sign-up page (see SignUpPage noindex meta as well).
+User-agent: *
+Disallow: /sign-up

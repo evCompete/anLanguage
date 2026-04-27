@@ -1,6 +1,5 @@
 import type { DocumentData } from 'firebase/firestore';
 import type { Entry, EntryType } from '../types';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
 
 function coerceEntryType(value: unknown): EntryType {
   if (value === 'text' || value === 'audio' || value === 'video' || value === 'image') {
@@ -35,7 +34,8 @@ export function mapFirestoreEntry(id: string, data: DocumentData): Entry {
     tags: Array.isArray(data.tags) ? data.tags.filter((t): t is string => typeof t === 'string') : [],
     mediaUrls,
     slug: typeof data.slug === 'string' ? data.slug : '',
-    language: typeof data.language === 'string' ? data.language : DEFAULT_LANGUAGE_SLUG,
+    language:
+      typeof data.language === 'string' && data.language.trim() ? data.language.trim() : '',
     createdBy: typeof data.createdBy === 'string' ? data.createdBy : '',
     createdAt: serializeTime(data.createdAt) as unknown as Entry['createdAt'],
     updatedAt: serializeTime(data.updatedAt) as unknown as Entry['updatedAt'],

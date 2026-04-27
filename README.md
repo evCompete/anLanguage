@@ -1,6 +1,6 @@
 # anLanguage
 
-A wiki and repository for the **Aaniiih Nakoda** language. Browse entries, search content, and upload text, audio, and video. Designed for language preservation and community use, with support for multiple Indigenous languages.
+A wiki and repository for the **Aaniiih** and **Nakoda** languages. Browse entries, search content, and upload text, audio, and video. Designed for language preservation and community use, with support for multiple Indigenous languages.
 
 ## Tech Stack
 
@@ -70,33 +70,45 @@ All client-side variables must be prefixed with `VITE_` to be exposed.
 | Script              | Description                          |
 | ------------------- | ------------------------------------ |
 | `npm run dev`       | Start dev server                     |
-| `npm run build`     | Production build (default env)       |
-| `npm run build:staging` | Build for staging environment |
+| `npm run build`     | Production-mode build (uses `.env.production`) |
+| `npm run build:staging` | Build for staging (uses `.env.staging`) — **use for staging Hosting** |
 | `npm run build:production` | Build for production environment |
+| `npm run deploy:staging` | `build:staging` then `firebase deploy` |
 | `npm run lint`      | Run ESLint                           |
 | `npm run preview`   | Preview production build locally     |
 
 ## Deployment
 
+**Staging (`anlanguage-staging.web.app`):** use a **staging** build so Vite loads `.env.staging` / `.env.staging.local`. Plain `npm run build` uses **production** mode and reads `.env.production`, where API keys are often still empty — that produces a broken site and `Firebase: Error (auth/invalid-api-key)` in the browser console.
+
 1. **Select project**
 
    ```bash
-   firebase use staging   # or: firebase use production
+   firebase use staging
    ```
 
-2. **Build**
+2. **Build and deploy** (recommended)
 
    ```bash
-   npm run build:staging   # or: npm run build:production
+   npm run deploy:staging
    ```
 
-3. **Deploy**
+   That runs `build:staging` then `firebase deploy`. Or run the steps separately:
 
    ```bash
+   npm run build:staging
    firebase deploy
    ```
 
-This deploys Firestore rules, Storage rules, and Hosting.
+3. **Production** (when `anlanguage-production` is fully configured in `.env.production.local`):
+
+   ```bash
+   firebase use production
+   npm run build:production
+   firebase deploy
+   ```
+
+This deploys Firestore rules, Storage rules, and Hosting (unless you limit with `--only`).
 
 ## Project Structure
 

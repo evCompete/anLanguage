@@ -7,7 +7,6 @@ import { uploadMediaForEntry } from '../services/storage';
 import { entryUsesMediaUploads, mediaAcceptForType, mediaFieldLabel } from '../utils/entryMedia';
 import { createLanguage } from '../services/languages';
 import { slugify } from '../utils/slugify';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
 import type { Entry, EntryType } from '../types';
 import './upload-page.css';
 
@@ -19,13 +18,13 @@ function parseTagsInput(value: string): string[] {
 }
 
 export function UploadPage() {
-  const { user } = useAuthContext();
+  const { user, isAdmin } = useAuthContext();
   const navigate = useNavigate();
   const { languages, refetch: refetchLanguages } = useLanguages();
 
   const [title, setTitle] = useState('');
   const [type, setType] = useState<EntryType>('text');
-  const [languageSlug, setLanguageSlug] = useState(DEFAULT_LANGUAGE_SLUG);
+  const [languageSlug, setLanguageSlug] = useState('');
   const [newLanguageName, setNewLanguageName] = useState('');
   const [showNewLanguageInput, setShowNewLanguageInput] = useState(false);
   const [tagsInput, setTagsInput] = useState('');
@@ -55,6 +54,20 @@ export function UploadPage() {
 
     if (entryUsesMediaUploads(type) && mediaFiles.length === 0) {
       setError(`Please select at least one ${type} file.`);
+      return;
+    }
+
+    if (showNewLanguageInput) {
+      if (!isAdmin) {
+        setError('Only admins can add new languages.');
+        return;
+      }
+      if (!newLanguageName.trim()) {
+        setError('Enter a language name or cancel.');
+        return;
+      }
+    } else if (!languageSlug.trim()) {
+      setError('Please select a language.');
       return;
     }
 
@@ -169,21 +182,27 @@ export function UploadPage() {
                 value={languageSlug}
                 onChange={(e) => setLanguageSlug(e.target.value)}
                 disabled={submitting}
+                required
               >
+                <option value="" disabled>
+                  Select a language…
+                </option>
                 {languages.map((lang) => (
                   <option key={lang.id} value={lang.slug}>
                     {lang.name}
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="upload-add-language"
-                onClick={() => setShowNewLanguageInput(true)}
-                disabled={submitting}
-              >
-                + Add new language
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="upload-add-language"
+                  onClick={() => setShowNewLanguageInput(true)}
+                  disabled={submitting}
+                >
+                  + Add new language
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useEntries } from '../hooks/useEntries';
 import { useLanguages } from '../hooks/useLanguages';
-import { DEFAULT_LANGUAGE_SLUG } from '../types';
 import { ENTRY_TYPE_LABELS } from '../utils/entryLabels';
-
-function getLanguageDisplayName(slug: string, languages: { slug: string; name: string }[]): string {
-  const lang = languages.find((l) => l.slug === slug);
-  return lang?.name ?? slug.replace(/-/g, ' ');
-}
+import { languageSlugForPath } from '../utils/entryLanguagePath';
+import { getLanguageDisplayName } from '../utils/searchFilters';
 
 export function HomePage() {
   const { entries, loading, error } = useEntries();
@@ -17,7 +13,7 @@ export function HomePage() {
 
   const filteredEntries = !languageFilter
     ? entries
-    : entries.filter((e) => (e.language ?? DEFAULT_LANGUAGE_SLUG) === languageFilter);
+    : entries.filter((e) => (e.language ?? '').trim() === languageFilter);
 
   if (loading) {
     return (
@@ -37,12 +33,12 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <h1>Aaniiih Nakoda Language Repository</h1>
+      <h1>Aaniiih and Nakoda Language Repository</h1>
       <p className="home-intro">
-        Welcome to the wiki repository for the Aaniiih Nakoda language. Browse entries, search, and explore.
+        Welcome to the wiki repository for the Aaniiih and Nakoda languages. Browse entries, search, and explore.
       </p>
 
-      {languages.length > 1 && (
+      {languages.length > 0 && (
         <div className="home-filters">
           <label htmlFor="home-language">Language</label>
           <select
@@ -65,11 +61,12 @@ export function HomePage() {
       ) : (
         <ul className="entry-list">
           {filteredEntries.map((entry) => {
-            const lang = entry.language ?? DEFAULT_LANGUAGE_SLUG;
+            const pathLang = languageSlugForPath(entry.language);
+            const lang = (entry.language ?? '').trim();
             return (
               <li key={entry.id} className="entry-list-item">
                 <div className="entry-list-top">
-                  <Link to={`/page/${lang}/${entry.slug}`} className="entry-list-link">
+                  <Link to={`/page/${pathLang}/${entry.slug}`} className="entry-list-link">
                     {entry.type === 'image' && entry.mediaUrls[0] && (
                       <span className="entry-list-thumb" aria-hidden>
                         <img src={entry.mediaUrls[0]} alt="" loading="lazy" />

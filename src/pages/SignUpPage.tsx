@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuthContext } from '../hooks/useAuthContext';
+import { useNoRobotsMeta } from '../hooks/useNoRobotsMeta';
 import { getAuthErrorMessage } from '../utils/authErrors';
 import './auth-pages.css';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export function SignUpPage() {
+  useNoRobotsMeta();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -46,7 +49,7 @@ export function SignUpPage() {
     <div className="auth-page">
       <h1>Sign up</h1>
       <p>
-        Create an account to contribute to the Aaniiih Nakoda language repository. We will send a
+        Create an account to contribute to the Aaniiih and Nakoda language repository. We will send a
         verification email to your address.
       </p>
       <form onSubmit={handleSubmit} className="auth-form" noValidate>
